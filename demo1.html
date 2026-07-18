@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 
-<title>Bayesian Basics: Prior, Likelihood, Posterior – Bayesian Tutorials</title>
+<title>Bayesian Basics: Prior, Likelihood, Posterior – Bayesian Statistics Resources</title>
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -197,9 +197,9 @@ div.shinylive-wrapper {
 </style>
 </div>
 <p>Correlations are often reported as a single number, but a Bayesian approach treats the true correlation as uncertain, and updates a starting belief (the <strong>prior</strong>) using the observed data (to construct the <strong>likelihood</strong>) to arrive at an updated estimate (the <strong>posterior</strong>). The controls below let you explore how sample size, the true underlying correlation, and the choice of prior all shape that updating process.This approach is built on Bayes’ theorem, which says that our updated belief about something (the posterior) is proportional to how well the data fit each possible value (the likelihood), weighted by how plausible we thought each value was to begin with (the prior).</p>
-<p><span id="eq-bayes"><span class="math display">\[
+<p><span class="math display">\[
 P(H \mid \text{data}) \propto P(\text{data} \mid H) \times P(H)
-\tag{1}\]</span></span></p>
+\]</span></p>
 <div class="small">
 <blockquote class="blockquote">
 <p><em>Bayes Theorm: <span class="math inline">\(P(H \mid \text{data})\)</span> is the <strong>posterior</strong>, the probability of a hypothesis <span class="math inline">\(H\)</span> given the data; <span class="math inline">\(P(\text{data} \mid H)\)</span> is the <strong>likelihood</strong>, the probability of the observed data given that hypothesis; and <span class="math inline">\(P(H)\)</span> is the <strong>prior</strong>, the probability of that hypothesis before seeing any data. Frequentist statistics (e.g., p-values) give us something different, <span class="math inline">\(P(\text{data} \mid H)\)</span>, though this is often misinterpreted as <span class="math inline">\(P(H \mid \text{data})\)</span>.</em></p>
