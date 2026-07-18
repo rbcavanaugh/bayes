@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.36">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Bayesian Basics: Prior, Likelihood, Posterior – Bayesian Correlation Triplot</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-845c23b38eaddc0f92fda52bfe77a8c8.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-ef05c7d176bc08c11a0d62a426ddc358.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<meta name="shinylive:serviceworker_dir" content=".">
+<script src="site_libs/quarto-contrib/shinylive-0.9.1/shinylive/load-shinylive-sw.js" type="module"></script>
+<script src="site_libs/quarto-contrib/shinylive-0.9.1/shinylive/run-python-blocks.js" type="module"></script>
+<link href="site_libs/quarto-contrib/shinylive-0.9.1/shinylive/shinylive.css" rel="stylesheet">
+<link href="site_libs/quarto-contrib/shinylive-quarto-css/shinylive-quarto.css" rel="stylesheet">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-fixed quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="./index.html">
+    <span class="navbar-title">Bayesian Correlation Triplot</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Search"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link active" href="./bayesian_correlation_triplot_shinylive.html" aria-current="page"> 
+<span class="menu-text">Home</span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-full page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    
+<!-- main -->
+<main class="content column-page" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Bayesian Basics: Prior, Likelihood, Posterior</h1>
+<p class="subtitle lead">An interactive walkthrough of Bayesian concepts using a correlation coefficient</p>
+</div>
+
+
+
+<div class="quarto-title-meta column-page">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<div class="cell">
+<style type="text/css">
+body {
+  max-width: 1400px;
+  margin: 0 auto;
+  color: #222;
+}
+
+h1.title {
+  font-size: 2.1em;
+  font-weight: 700;
+  margin-bottom: 0.1em;
+}
+
+p.subtitle {
+  font-size: 1.15em;
+  color: #666;
+  font-style: italic;
+  margin-top: 0;
+  margin-bottom: 1.5em;
+}
+
+.shiny-input-container {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  font-size: 0.9em;
+}
+
+.form-group label {
+  font-weight: 600;
+  color: #333;
+}
+
+.control-panel {
+  background-color: #f7f7f5;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  padding: 20px 20px 5px 20px;
+  margin-bottom: 25px;
+}
+
+table {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+}
+
+.stat-btn {
+  white-space: normal;
+  line-height: 1.2;
+  font-size: 1.1em;
+  padding: 12px 18px;
+}
+
+.stat-block {
+  text-align: center;
+}
+
+.stat-value {
+  margin-top: 6px;
+  font-size: 1.1em;
+  font-weight: 700;
+  color: #222;
+}
+
+div.shinylive-wrapper {
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+}
+
+</style>
+</div>
+<p>Correlations are often reported as a single number, but a Bayesian approach treats the true correlation as uncertain, and updates a starting belief (the <strong>prior</strong>) using the observed data (to construct the <strong>likelihood</strong>) to arrive at an updated estimate (the <strong>posterior</strong>). The controls below let you explore how sample size, the true underlying correlation, and the choice of prior all shape that updating process.This approach is built on Bayes’ theorem, which says that our updated belief about something (the posterior) is proportional to how well the data fit each possible value (the likelihood), weighted by how plausible we thought each value was to begin with (the prior).</p>
+<p><span id="eq-bayes"><span class="math display">\[
+P(H \mid \text{data}) \propto P(\text{data} \mid H) \times P(H)
+\tag{1}\]</span></span></p>
+<div class="small">
+<blockquote class="blockquote">
+<p><em>Bayes Theorm: <span class="math inline">\(P(H \mid \text{data})\)</span> is the <strong>posterior</strong>, the probability of a hypothesis <span class="math inline">\(H\)</span> given the data; <span class="math inline">\(P(\text{data} \mid H)\)</span> is the <strong>likelihood</strong>, the probability of the observed data given that hypothesis; and <span class="math inline">\(P(H)\)</span> is the <strong>prior</strong>, the probability of that hypothesis before seeing any data. Frequentist statistics (e.g., p-values) give us something different, <span class="math inline">\(P(\text{data} \mid H)\)</span>, though this is often misinterpreted as <span class="math inline">\(P(H \mid \text{data})\)</span>.</em></p>
+</blockquote>
+</div>
+<p>Picking a prior can feel intimidating, but it rarely means you are committing to a specific hypothesis. A few things worth keeping in mind as you explore the prior options below:</p>
+<ul>
+<li>Picking a prior isn’t necessarily encoding your belief about the <em>exact</em> value of the correlation (for example, hypothesizing a modest correlation of rho = 0.5). It’s about encoding a <strong>distribution</strong> of plausible values.</li>
+<li>A tighter prior around zero (like <code>medium.narrow</code>, the default here) encodes some skepticism that the true correlation is much larger than about 0.6. It’s saying: “based on what I know about this study, these measures, this design, and the population and prior literature, a correlation much stronger than this would be surprising.”</li>
+<li>Maybe that feels too skeptical. You might instead choose <code>medium</code> or <code>wide</code>, saying something more like: “correlations around 0.6 to 0.8 seem plausible, but much beyond that would be unlikely.”</li>
+<li>Or you might not want to encode any skepticism at all, and treat every possible strength of correlation as equally plausible. That’s what <code>ultrawide</code> does, though in most real research contexts, this is rarely a realistic assumption.</li>
+<li>Notice that in each case, we’re not shifting the prior’s center toward a positive or negative correlation, we’re defining the <strong>range</strong> of plausible values. Even when we don’t have strong intuitions about the direction of an effect, we can almost always say something about where effect sizes stop being plausible.</li>
+</ul>
+<pre class="shinylive-r" data-engine="r"><code>#| '!! shinylive warning !!': |
+#|   shinylive does not work in self-contained HTML documents.
+#|   Please set `embed-resources: false` in your metadata.
+#| standalone: true
+#| viewerHeight: 1050
+
+library(shiny)
+library(correlation)
+library(BayesFactor)
+library(bayestestR)
+library(ggplot2)
+library(stringr)
+
+# ggplot2 pulls in several transitive dependencies that shinylive's static
+# scanner does not always detect automatically. This unreachable block
+# forces those packages to be bundled at export time without loading them
+# at startup.
+if (FALSE) {
+  library(munsell)
+  library(farver)
+  library(labeling)
+  library(isoband)
+  library(gtable)
+  library(scales)
+  library(withr)
+  library(colorspace)
+  library(tibble)
+  library(vctrs)
+  library(rlang)
+  library(lifecycle)
+  library(cli)
+  library(glue)
+  library(pillar)
+  library(fansi)
+  library(utf8)
+  library(pkgconfig)
+}
+
+ui &lt;- fluidPage(
+
+  tags$div(
+    class = "control-panel",
+    fluidRow(
+      column(3,
+        sliderInput("true_rho", "True correlation", value = 0.6, min = -0.99, max = 0.99, step = 0.01)
+      ),
+      column(3,
+        sliderInput("n", "Sample size (n)", value = 25, min = 5, max = 500, step = 1)
+      ),
+      column(3,
+        sliderInput("rope_range", "ROPE range (+/-)", value = 0.1, min = 0.01, max = 0.5, step = 0.01)
+      ),
+      column(3,
+        sliderInput("ci_width", "Credible interval width", value = 0.95, min = 0.5, max = 0.99, step = 0.01)
+      )
+    ),
+    fluidRow(
+        column(4, offset = 1,
+          selectInput("prior_choice", "Prior (BayesFactor rscale)",
+                      choices = c("medium.narrow", "medium", "wide", "ultrawide"),
+                      selected = "medium.narrow")
+        ),
+        column(4,
+          sliderInput("seed", "Random seed", value = 3, min = 1, max = 1000, step = 1)
+        ),
+        column(2, style = "display: flex; align-items: center; justify-content: center; height: 100%; padding-top: 25px;",
+        actionButton("btn_randomize_seed", "Randomize", class = "btn-outline-secondary"))
+    )
+  ),
+
+  plotOutput("triplot", height = "600px"),
+
+  uiOutput("stats_box")
+)
+
+server &lt;- function(input, output, session) {
+
+  rscale_lookup &lt;- c(
+    "medium.narrow" = 1 / sqrt(27),
+    "medium"        = 1 / 3,
+    "wide"          = 1 / sqrt(3),
+    "ultrawide"     = 1
+  )
+
+  sim_data &lt;- reactive({
+    set.seed(input$seed)
+    n_obs &lt;- input$n
+    true_rho &lt;- input$true_rho
+    x &lt;- rnorm(n_obs)
+    y &lt;- true_rho * x + sqrt(1 - true_rho^2) * rnorm(n_obs)
+    data.frame(x, y)
+  })
+
+  model_fit &lt;- reactive({
+    df &lt;- sim_data()
+    n_obs &lt;- input$n
+    rscale &lt;- rscale_lookup[[input$prior_choice]]
+
+    bf &lt;- correlationBF(df$x, df$y, rscale = input$prior_choice)
+    post &lt;- posterior(bf, iterations = 10000)
+    post_rho &lt;- as.data.frame(post)$rho
+
+    r_prior &lt;- 2 * rbeta(10000, 1 / rscale, 1 / rscale) - 1
+
+    z_r &lt;- atanh(cor(df$x, df$y))
+    se_z &lt;- 1 / sqrt(n_obs - 3)
+    z_draws &lt;- rnorm(10000, z_r, se_z)
+    r_likelihood &lt;- tanh(z_draws)
+
+    list(
+      post_rho = post_rho,
+      r_prior = r_prior,
+      r_likelihood = r_likelihood,
+      n_obs = n_obs
+    )
+  })
+
+  stats &lt;- reactive({
+    fit &lt;- model_fit()
+    post_rho &lt;- fit$post_rho
+
+    ci_vals &lt;- ci(post_rho, ci = input$ci_width)
+    rope_low &lt;- -input$rope_range
+    rope_high &lt;- input$rope_range
+
+    rope_pct &lt;- mean(post_rho &gt;= rope_low &amp; post_rho &lt;= rope_high) * 100
+    pd_val &lt;- p_direction(post_rho)
+    pd_direction &lt;- if (mean(post_rho &gt; 0) &gt;= 0.5) 1 else -1
+
+    list(
+      ci_low = ci_vals$CI_low,
+      ci_high = ci_vals$CI_high,
+      rope_low = rope_low,
+      rope_high = rope_high,
+      rope_pct = rope_pct,
+      median_post = median(post_rho),
+      pd_pct = pd_val$pd * 100,
+      pd_direction = pd_direction
+    )
+  })
+
+  highlight_mode &lt;- reactiveVal("none")
+
+  observeEvent(input$btn_median, {
+    highlight_mode(switch(highlight_mode(), "median" = "none", "median"))
+  })
+
+  observeEvent(input$btn_ci, {
+    highlight_mode(switch(highlight_mode(), "ci" = "none", "ci"))
+  })
+
+  observeEvent(input$btn_pd, {
+    highlight_mode(switch(highlight_mode(), "pd" = "none", "pd"))
+  })
+
+  observeEvent(input$btn_rope, {
+    highlight_mode(switch(highlight_mode(), "rope" = "none", "rope"))
+  })
+
+  observeEvent(input$btn_reset, {
+    highlight_mode("none")
+  })
+  
+  observeEvent(input$btn_randomize_seed, {
+  updateSliderInput(session, "seed", value = sample(1:1000, 1))
+  })
+
+  output$triplot &lt;- renderPlot({
+    fit &lt;- model_fit()
+    s &lt;- stats()
+    mode &lt;- highlight_mode()
+
+    plot_df &lt;- data.frame(
+      rho = c(fit$r_prior, fit$r_likelihood, fit$post_rho),
+      dist = rep(c("Prior", "Likelihood", "Posterior"), each = 10000)
+    )
+    plot_df$dist &lt;- factor(plot_df$dist, levels = c("Prior", "Likelihood", "Posterior"))
+
+    post_dens &lt;- density(fit$post_rho, adjust = 1.5)
+    dens_fun &lt;- approxfun(post_dens$x, post_dens$y)
+
+    y_max &lt;- max(post_dens$y) * 1.15
+
+    # base alpha for the three main densities, faded whenever a highlight is active
+    base_alpha &lt;- if (mode == "none") 0.4 else 0.2
+
+    # build the highlighted slice of the posterior density (only relevant if mode != "none")
+    highlight_df &lt;- NULL
+    if (mode == "median") {
+      # median has no area highlight, just the point itself
+    } else if (mode == "ci") {
+      idx &lt;- post_dens$x &gt;= s$ci_low &amp; post_dens$x &lt;= s$ci_high
+      highlight_df &lt;- data.frame(rho = post_dens$x[idx], density = post_dens$y[idx])
+    } else if (mode == "pd") {
+      idx &lt;- if (s$pd_direction == 1) post_dens$x &gt; 0 else post_dens$x &lt; 0
+      highlight_df &lt;- data.frame(rho = post_dens$x[idx], density = post_dens$y[idx])
+    } else if (mode == "rope") {
+      idx &lt;- post_dens$x &gt;= s$rope_low &amp; post_dens$x &lt;= s$rope_high
+      highlight_df &lt;- data.frame(rho = post_dens$x[idx], density = post_dens$y[idx])
+    }
+
+    # vertical line alphas, faded unless their own mode is active
+    ci_line_alpha  &lt;- if (mode == "none" || mode == "ci") 0.6 else 0.08
+    zero_line_alpha &lt;- if (mode == "none" || mode == "pd") 1 else 0.08
+    median_alpha    &lt;- if (mode == "none" || mode == "median") 1 else 0.1
+
+    rope_alpha &lt;- if (mode == "none" || mode == "rope") 0.35 else 0.05
+
+    p &lt;- ggplot(plot_df, aes(x = rho, fill = dist, color = dist)) +
+      geom_density(alpha = base_alpha, linewidth = 0.7, adjust = 1.5) +
+      scale_color_manual(values = scales::alpha(scales::hue_pal()(3), base_alpha)) +
+      annotate("rect", xmin = s$rope_low, xmax = s$rope_high, ymin = 0, ymax = y_max,
+         fill = "grey50", alpha = rope_alpha)
+
+    # highlighted slice on top, full color, no fade
+    if (!is.null(highlight_df)) {
+      p &lt;- p + geom_area(data = highlight_df, aes(x = rho, y = density),
+                          inherit.aes = FALSE, fill = "#619CFF", alpha = 0.7)
+    }
+
+    p &lt;- p +
+      # vertical lines, each subject to its own mode's alpha
+      geom_vline(xintercept = 0, linetype = "solid", color = "black", alpha = zero_line_alpha) +
+      geom_vline(xintercept = c(s$ci_low, s$ci_high), linetype = "dashed", color = "grey20", alpha = ci_line_alpha) +
+
+      # median point
+      annotate("point", x = s$median_post, y = dens_fun(s$median_post),
+               shape = 21, fill = "black", color = "white", size = 5, stroke = 2,
+               alpha = median_alpha) +
+
+      labs(x = expression(rho), y = NULL, fill = NULL, color = NULL) +
+      lims(x = c(-1, 1)) +
+      theme_minimal(base_size = 16) +
+      theme(legend.position = "bottom",
+      axis.text.y = element_blank(),
+      axis.ticks.y = element_blank())
+
+    p
+  }, height = 650)
+
+output$stats_box &lt;- renderUI({
+  s &lt;- stats()
+  div(
+    style = "max-width: 1200px; margin: 70px auto 0 auto; border: 1px solid #d8d8d5; border-radius: 10px; padding: 24px; background-color: #f7f7f5; box-shadow: 0 1px 3px rgba(0,0,0,0.06);",
+    fluidRow(
+      column(3, div(style = "text-align: center;",
+        actionButton("btn_median", "Median of the Posterior Distribution", class = "btn-outline-secondary"),
+        div(style = "margin-top: 6px; font-size: 1.1em; font-weight: 700; color: #222;", round(s$median_post, 2))
+      )),
+      column(3, div(style = "text-align: center;",
+        actionButton("btn_ci", paste0(scales::percent(input$ci_width), " Credible Interval"), class = "btn-outline-secondary"),
+        div(style = "margin-top: 6px; font-size: 1.1em; font-weight: 700; color: #222;",
+            paste0("[", round(s$ci_low, 2), ", ", round(s$ci_high, 2), "]"))
+      )),
+      column(3, div(style = "text-align: center;",
+        actionButton("btn_pd", "Probability of Direction", class = "btn-outline-secondary"),
+        div(style = "margin-top: 6px; font-size: 1.1em; font-weight: 700; color: #222;", paste0(round(s$pd_pct, 1), "%"))
+      )),
+      column(3, div(style = "text-align: center;",
+        actionButton("btn_rope", "% in Region of Practical Equivalence", class = "btn-outline-secondary"),
+        div(style = "margin-top: 6px; font-size: 1.1em; font-weight: 700; color: #222;", paste0(round(s$rope_pct, 1), "%"))
+      ))
+    ),
+    fluidRow(
+      column(12, style = "text-align: center; margin-top: 20px;",
+        actionButton("btn_reset", "Show All", class = "btn-outline-primary")
+      )
+    )
+  )
+})
+
+}
+
+shinyApp(ui, server)</code></pre>
+<div style="margin-top: 20px; padding: 18px; line-height: 1.6;">
+<p>Three distributions are shown above. The <strong>prior</strong> reflects the assumed distribution for the correlation before seeing any data, based on the chosen default prior. The <strong>likelihood</strong> reflects what the observed data alone suggest about the correlation, independent of the prior. The <strong>posterior</strong> combines the two into an updated estimate, and is what all summary statistics (median, ci, pd, percent in ROPE) below are calculated from.</p>
+<p>The single black dot marks the <strong>median</strong> of the posterior distribution, one measure of central tendency for the estimated correlation.</p>
+<p>The horizontal arrow marks the <strong>Credible Interval (ci)</strong>: the range of most credible values for the true correlation, given the selected width (e.g., a 95% ci means there is a 95% probability the true correlation falls within these bounds, given the model and prior used).</p>
+<p>The shaded band and its arrow mark the <strong>Region of Practical Equivalence (ROPE)</strong>: a range of correlation values, set by you, that are considered negligible or practically equivalent to no correlation at all. This is different from testing whether the correlation is exactly zero; instead, it asks whether the estimated correlation is small enough to not matter in practice. The percent of the posterior falling inside this band is reported below as ‘% in ROPE’: a high percentage suggests the data are consistent with a negligible effect, while a low percentage suggests the correlation is likely large enough to be practically meaningful. In this case, the default range is +/- 0.1, but there might be many cases where even larger correlations (0.2 or 0.3) would be too small to care about.</p>
+<p>The one-sided arrow pointing away from zero reflects the <strong>probability of direction (pd)</strong>: the percentage of the posterior distribution that falls on the positive (or negative) side of zero. A high pd indicates strong confidence in the direction of the effect, but says nothing about its size, that is the role of the ROPE and ci above.</p>
+</div>
+
+
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>
