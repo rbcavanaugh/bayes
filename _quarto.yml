@@ -1,0 +1,10 @@
+project:
+  type: website
+  title: "bayesian-correlation-triplot"
+
+website:
+  title: "Bayesian Correlation Triplot"
+  navbar:
+    left:
+      - href: bayesian_correlation_triplot_shinylive.qmd
+        text: Home

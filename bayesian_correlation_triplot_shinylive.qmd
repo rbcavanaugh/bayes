@@ -1,0 +1,395 @@
+---
+title: "Bayesian Basics: Prior, Likelihood, Posterior"
+subtitle: "An interactive walkthrough of Bayesian concepts using a correlation coefficient"
+format:
+  html:
+    theme: flatly
+    toc: false
+    fontsize: 1.05em
+    page-layout: full
+    linestretch: 1.6
+    mainfont: "Georgia, 'Times New Roman', serif"
+    resources:
+      - shinylive-sw.js
+engine: knitr
+filters:
+  - shinylive
+---
+
+```{css, echo = FALSE}
+body {
+  max-width: 1400px;
+  margin: 0 auto;
+  color: #222;
+}
+
+h1.title {
+  font-size: 2.1em;
+  font-weight: 700;
+  margin-bottom: 0.1em;
+}
+
+p.subtitle {
+  font-size: 1.15em;
+  color: #666;
+  font-style: italic;
+  margin-top: 0;
+  margin-bottom: 1.5em;
+}
+
+.shiny-input-container {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  font-size: 0.9em;
+}
+
+.form-group label {
+  font-weight: 600;
+  color: #333;
+}
+
+.control-panel {
+  background-color: #f7f7f5;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  padding: 20px 20px 5px 20px;
+  margin-bottom: 25px;
+}
+
+table {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+}
+
+.stat-btn {
+  white-space: normal;
+  line-height: 1.2;
+  font-size: 1.1em;
+  padding: 12px 18px;
+}
+
+.stat-block {
+  text-align: center;
+}
+
+.stat-value {
+  margin-top: 6px;
+  font-size: 1.1em;
+  font-weight: 700;
+  color: #222;
+}
+
+div.shinylive-wrapper {
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+}
+
+```
+
+Correlations are often reported as a single number, but a Bayesian approach treats the true correlation as uncertain, and updates a starting belief (the **prior**) using the observed data (to construct the **likelihood**) to arrive at an updated estimate (the **posterior**). The controls below let you explore how sample size, the true underlying correlation, and the choice of prior all shape that updating process.This approach is built on Bayes' theorem, which says that our updated belief about something (the posterior) is proportional to how well the data fit each possible value (the likelihood), weighted by how plausible we thought each value was to begin with (the prior). 
+
+$$
+P(H \mid \text{data}) \propto P(\text{data} \mid H) \times P(H)
+$$ {#eq-bayes}
+
+::: {.small}
+> *Bayes Theorm: $P(H \mid \text{data})$ is the **posterior**, the probability of a hypothesis $H$ given the data; $P(\text{data} \mid H)$ is the **likelihood**, the probability of the observed data given that hypothesis; and $P(H)$ is the **prior**, the probability of that hypothesis before seeing any data. Frequentist statistics (e.g., p-values) give us something different, $P(\text{data} \mid H)$, though this is often misinterpreted as $P(H \mid \text{data})$.*
+:::
+
+Picking a prior can feel intimidating, but it rarely means you are committing to a specific hypothesis. A few things worth keeping in mind as you explore the prior options below:
+
+- Picking a prior isn't necessarily encoding your belief about the *exact* value of the correlation (for example, hypothesizing a modest correlation of rho = 0.5). It's about encoding a **distribution** of plausible values.
+- A tighter prior around zero (like `medium.narrow`, the default here) encodes some skepticism that the true correlation is much larger than about 0.6. It's saying: "based on what I know about this study, these measures, this design, and the population and prior literature, a correlation much stronger than this would be surprising."
+- Maybe that feels too skeptical. You might instead choose `medium` or `wide`, saying something more like: "correlations around 0.6 to 0.8 seem plausible, but much beyond that would be unlikely."
+- Or you might not want to encode any skepticism at all, and treat every possible strength of correlation as equally plausible. That's what `ultrawide` does, though in most real research contexts, this is rarely a realistic assumption.
+- Notice that in each case, we're not shifting the prior's center toward a positive or negative correlation, we're defining the **range** of plausible values. Even when we don't have strong intuitions about the direction of an effect, we can almost always say something about where effect sizes stop being plausible.
+
+
+```{shinylive-r}
+#| standalone: true
+#| viewerHeight: 1050
+
+library(shiny)
+library(correlation)
+library(BayesFactor)
+library(bayestestR)
+library(ggplot2)
+library(stringr)
+
+# ggplot2 pulls in several transitive dependencies that shinylive's static
+# scanner does not always detect automatically. This unreachable block
+# forces those packages to be bundled at export time without loading them
+# at startup.
+if (FALSE) {
+  library(munsell)
+  library(farver)
+  library(labeling)
+  library(isoband)
+  library(gtable)
+  library(scales)
+  library(withr)
+  library(colorspace)
+  library(tibble)
+  library(vctrs)
+  library(rlang)
+  library(lifecycle)
+  library(cli)
+  library(glue)
+  library(pillar)
+  library(fansi)
+  library(utf8)
+  library(pkgconfig)
+}
+
+ui <- fluidPage(
+
+  tags$div(
+    class = "control-panel",
+    fluidRow(
+      column(3,
+        sliderInput("true_rho", "True correlation", value = 0.6, min = -0.99, max = 0.99, step = 0.01)
+      ),
+      column(3,
+        sliderInput("n", "Sample size (n)", value = 25, min = 5, max = 500, step = 1)
+      ),
+      column(3,
+        sliderInput("rope_range", "ROPE range (+/-)", value = 0.1, min = 0.01, max = 0.5, step = 0.01)
+      ),
+      column(3,
+        sliderInput("ci_width", "Credible interval width", value = 0.95, min = 0.5, max = 0.99, step = 0.01)
+      )
+    ),
+    fluidRow(
+        column(4, offset = 1,
+          selectInput("prior_choice", "Prior (BayesFactor rscale)",
+                      choices = c("medium.narrow", "medium", "wide", "ultrawide"),
+                      selected = "medium.narrow")
+        ),
+        column(4,
+          sliderInput("seed", "Random seed", value = 3, min = 1, max = 1000, step = 1)
+        ),
+        column(2, style = "display: flex; align-items: center; justify-content: center; height: 100%; padding-top: 25px;",
+        actionButton("btn_randomize_seed", "Randomize", class = "btn-outline-secondary"))
+    )
+  ),
+
+  plotOutput("triplot", height = "600px"),
+
+  uiOutput("stats_box")
+)
+
+server <- function(input, output, session) {
+
+  rscale_lookup <- c(
+    "medium.narrow" = 1 / sqrt(27),
+    "medium"        = 1 / 3,
+    "wide"          = 1 / sqrt(3),
+    "ultrawide"     = 1
+  )
+
+  sim_data <- reactive({
+    set.seed(input$seed)
+    n_obs <- input$n
+    true_rho <- input$true_rho
+    x <- rnorm(n_obs)
+    y <- true_rho * x + sqrt(1 - true_rho^2) * rnorm(n_obs)
+    data.frame(x, y)
+  })
+
+  model_fit <- reactive({
+    df <- sim_data()
+    n_obs <- input$n
+    rscale <- rscale_lookup[[input$prior_choice]]
+
+    bf <- correlationBF(df$x, df$y, rscale = input$prior_choice)
+    post <- posterior(bf, iterations = 10000)
+    post_rho <- as.data.frame(post)$rho
+
+    r_prior <- 2 * rbeta(10000, 1 / rscale, 1 / rscale) - 1
+
+    z_r <- atanh(cor(df$x, df$y))
+    se_z <- 1 / sqrt(n_obs - 3)
+    z_draws <- rnorm(10000, z_r, se_z)
+    r_likelihood <- tanh(z_draws)
+
+    list(
+      post_rho = post_rho,
+      r_prior = r_prior,
+      r_likelihood = r_likelihood,
+      n_obs = n_obs
+    )
+  })
+
+  stats <- reactive({
+    fit <- model_fit()
+    post_rho <- fit$post_rho
+
+    ci_vals <- ci(post_rho, ci = input$ci_width)
+    rope_low <- -input$rope_range
+    rope_high <- input$rope_range
+
+    rope_pct <- mean(post_rho >= rope_low & post_rho <= rope_high) * 100
+    pd_val <- p_direction(post_rho)
+    pd_direction <- if (mean(post_rho > 0) >= 0.5) 1 else -1
+
+    list(
+      ci_low = ci_vals$CI_low,
+      ci_high = ci_vals$CI_high,
+      rope_low = rope_low,
+      rope_high = rope_high,
+      rope_pct = rope_pct,
+      median_post = median(post_rho),
+      pd_pct = pd_val$pd * 100,
+      pd_direction = pd_direction
+    )
+  })
+
+  highlight_mode <- reactiveVal("none")
+
+  observeEvent(input$btn_median, {
+    highlight_mode(switch(highlight_mode(), "median" = "none", "median"))
+  })
+
+  observeEvent(input$btn_ci, {
+    highlight_mode(switch(highlight_mode(), "ci" = "none", "ci"))
+  })
+
+  observeEvent(input$btn_pd, {
+    highlight_mode(switch(highlight_mode(), "pd" = "none", "pd"))
+  })
+
+  observeEvent(input$btn_rope, {
+    highlight_mode(switch(highlight_mode(), "rope" = "none", "rope"))
+  })
+
+  observeEvent(input$btn_reset, {
+    highlight_mode("none")
+  })
+  
+  observeEvent(input$btn_randomize_seed, {
+  updateSliderInput(session, "seed", value = sample(1:1000, 1))
+  })
+
+  output$triplot <- renderPlot({
+    fit <- model_fit()
+    s <- stats()
+    mode <- highlight_mode()
+
+    plot_df <- data.frame(
+      rho = c(fit$r_prior, fit$r_likelihood, fit$post_rho),
+      dist = rep(c("Prior", "Likelihood", "Posterior"), each = 10000)
+    )
+    plot_df$dist <- factor(plot_df$dist, levels = c("Prior", "Likelihood", "Posterior"))
+
+    post_dens <- density(fit$post_rho, adjust = 1.5)
+    dens_fun <- approxfun(post_dens$x, post_dens$y)
+
+    y_max <- max(post_dens$y) * 1.15
+
+    # base alpha for the three main densities, faded whenever a highlight is active
+    base_alpha <- if (mode == "none") 0.4 else 0.2
+
+    # build the highlighted slice of the posterior density (only relevant if mode != "none")
+    highlight_df <- NULL
+    if (mode == "median") {
+      # median has no area highlight, just the point itself
+    } else if (mode == "ci") {
+      idx <- post_dens$x >= s$ci_low & post_dens$x <= s$ci_high
+      highlight_df <- data.frame(rho = post_dens$x[idx], density = post_dens$y[idx])
+    } else if (mode == "pd") {
+      idx <- if (s$pd_direction == 1) post_dens$x > 0 else post_dens$x < 0
+      highlight_df <- data.frame(rho = post_dens$x[idx], density = post_dens$y[idx])
+    } else if (mode == "rope") {
+      idx <- post_dens$x >= s$rope_low & post_dens$x <= s$rope_high
+      highlight_df <- data.frame(rho = post_dens$x[idx], density = post_dens$y[idx])
+    }
+
+    # vertical line alphas, faded unless their own mode is active
+    ci_line_alpha  <- if (mode == "none" || mode == "ci") 0.6 else 0.08
+    zero_line_alpha <- if (mode == "none" || mode == "pd") 1 else 0.08
+    median_alpha    <- if (mode == "none" || mode == "median") 1 else 0.1
+
+    rope_alpha <- if (mode == "none" || mode == "rope") 0.35 else 0.05
+
+    p <- ggplot(plot_df, aes(x = rho, fill = dist, color = dist)) +
+      geom_density(alpha = base_alpha, linewidth = 0.7, adjust = 1.5) +
+      scale_color_manual(values = scales::alpha(scales::hue_pal()(3), base_alpha)) +
+      annotate("rect", xmin = s$rope_low, xmax = s$rope_high, ymin = 0, ymax = y_max,
+         fill = "grey50", alpha = rope_alpha)
+
+    # highlighted slice on top, full color, no fade
+    if (!is.null(highlight_df)) {
+      p <- p + geom_area(data = highlight_df, aes(x = rho, y = density),
+                          inherit.aes = FALSE, fill = "#619CFF", alpha = 0.7)
+    }
+
+    p <- p +
+      # vertical lines, each subject to its own mode's alpha
+      geom_vline(xintercept = 0, linetype = "solid", color = "black", alpha = zero_line_alpha) +
+      geom_vline(xintercept = c(s$ci_low, s$ci_high), linetype = "dashed", color = "grey20", alpha = ci_line_alpha) +
+
+      # median point
+      annotate("point", x = s$median_post, y = dens_fun(s$median_post),
+               shape = 21, fill = "black", color = "white", size = 5, stroke = 2,
+               alpha = median_alpha) +
+
+      labs(x = expression(rho), y = NULL, fill = NULL, color = NULL) +
+      lims(x = c(-1, 1)) +
+      theme_minimal(base_size = 16) +
+      theme(legend.position = "bottom",
+      axis.text.y = element_blank(),
+      axis.ticks.y = element_blank())
+
+    p
+  }, height = 650)
+
+output$stats_box <- renderUI({
+  s <- stats()
+  div(
+    style = "max-width: 1200px; margin: 70px auto 0 auto; border: 1px solid #d8d8d5; border-radius: 10px; padding: 24px; background-color: #f7f7f5; box-shadow: 0 1px 3px rgba(0,0,0,0.06);",
+    fluidRow(
+      column(3, div(style = "text-align: center;",
+        actionButton("btn_median", "Median of the Posterior Distribution", class = "btn-outline-secondary"),
+        div(style = "margin-top: 6px; font-size: 1.1em; font-weight: 700; color: #222;", round(s$median_post, 2))
+      )),
+      column(3, div(style = "text-align: center;",
+        actionButton("btn_ci", paste0(scales::percent(input$ci_width), " Credible Interval"), class = "btn-outline-secondary"),
+        div(style = "margin-top: 6px; font-size: 1.1em; font-weight: 700; color: #222;",
+            paste0("[", round(s$ci_low, 2), ", ", round(s$ci_high, 2), "]"))
+      )),
+      column(3, div(style = "text-align: center;",
+        actionButton("btn_pd", "Probability of Direction", class = "btn-outline-secondary"),
+        div(style = "margin-top: 6px; font-size: 1.1em; font-weight: 700; color: #222;", paste0(round(s$pd_pct, 1), "%"))
+      )),
+      column(3, div(style = "text-align: center;",
+        actionButton("btn_rope", "% in Region of Practical Equivalence", class = "btn-outline-secondary"),
+        div(style = "margin-top: 6px; font-size: 1.1em; font-weight: 700; color: #222;", paste0(round(s$rope_pct, 1), "%"))
+      ))
+    ),
+    fluidRow(
+      column(12, style = "text-align: center; margin-top: 20px;",
+        actionButton("btn_reset", "Show All", class = "btn-outline-primary")
+      )
+    )
+  )
+})
+
+}
+
+shinyApp(ui, server)
+```
+
+::: {style="margin-top: 20px; padding: 18px; line-height: 1.6;"}
+
+Three distributions are shown above. The **prior** reflects the assumed distribution for the correlation before seeing any data, based on the chosen default prior. The **likelihood** reflects what the observed data alone suggest about the correlation, independent of the prior. The **posterior** combines the two into an updated estimate, and is what all summary statistics (median, ci, pd, percent in ROPE) below are calculated from.
+
+The single black dot marks the **median** of the posterior distribution, one measure of central tendency for the estimated correlation.
+
+The horizontal arrow marks the **Credible Interval (ci)**: the range of most credible values for the true correlation, given the selected width (e.g., a 95% ci means there is a 95% probability the true correlation falls within these bounds, given the model and prior used).
+
+The shaded band and its arrow mark the **Region of Practical Equivalence (ROPE)**: a range of correlation values, set by you, that are considered negligible or practically equivalent to no correlation at all. This is different from testing whether the correlation is exactly zero; instead, it asks whether the estimated correlation is small enough to not matter in practice. The percent of the posterior falling inside this band is reported below as '% in ROPE': a high percentage suggests the data are consistent with a negligible effect, while a low percentage suggests the correlation is likely large enough to be practically meaningful. In this case, the default range is +/- 0.1, but there might be many cases where even larger correlations (0.2 or 0.3) would be too small to care about. 
+
+The one-sided arrow pointing away from zero reflects the **probability of direction (pd)**: the percentage of the posterior distribution that falls on the positive (or negative) side of zero. A high pd indicates strong confidence in the direction of the effect, but says nothing about its size, that is the role of the ROPE and ci above.
+
+:::
