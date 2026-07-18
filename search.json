@@ -11,7 +11,7 @@
     "href": "index.html",
     "title": "Bayesian Statistics Resources",
     "section": "",
-    "text": "These are resources about Bayesian statistics. This site will contain several tutorials. The first one is here: Bayesian Correlation: Prior, Likelihood, Posterior. For more reading, see below.\nThe following is from a website where I keep lots of statistical resources:\nYou should learn how to do Bayesian stats. If you’ve never tried to use Bayes, I promise it’s more intuitive than you think. And because of modern computing and R packages like {brms} and {rstanarm}, it’s arguably just as easy to implement as frequentist mixed models. If you know how to use lme4, then you’re already 75% of the way to using {brms}."
+    "text": "These are resources about Bayesian statistics. This site will contain several tutorials.\nTutorial 1: Bayesian Correlation: Prior, Likelihood, Posterior\nThe following resources are from a website where I keep lots of statistical resources:"
   },
   {
     "objectID": "index.html#setting-priors",
